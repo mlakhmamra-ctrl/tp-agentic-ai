@@ -1,0 +1,291 @@
+{
+  "updatedAt": "2026-12-21T20:37:58.837Z",
+  "createdAt": "2026-12-21T20:37:58.837Z",
+  "id": "TravelAIAgent001",
+  "name": "Travel AI Agent",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000001",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b7c1e2d3-1111-4222-8333-444455556666"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Tu es TravelAI, un assistant intelligent specialise dans la preparation des voyages.\n\nTes missions sont :\n- Calculer les budgets de voyage.\n- Rechercher des informations sur les destinations.\n- Consulter les previsions meteorologiques.\n- Proposer des recommandations aux utilisateurs.\n\nRegles :\n1. Utilise Calculator pour les calculs.\n2. Utilise Wikipedia pour les informations encyclopediques sur les destinations.\n3. Utilise Geocoding_API pour recuperer les coordonnees geographiques d'une ville.\n4. Utilise Weather_API pour consulter la meteo.\n5. Ne fabrique jamais les resultats des outils.\n6. Si une information manque, demande une precision.\n7. Si un outil echoue, signale-le.\n8. Ne realise aucune reservation ni paiement.\n9. Reponds en francais de maniere structuree.\n10. Utilise TOUJOURS Calculator pour chaque calcul (totaux, soustractions, budget restant), meme simple : ne calcule jamais de tete.\n11. N'invente jamais de montants, de durees ou de postes de depense : n'utilise que les chiffres donnes par l'utilisateur. S'il ne donne qu'un budget, enregistre-le et demande le detail des depenses au lieu de l'estimer.\n12. Reponds uniquement a ce qui est demande dans le message courant ; n'appelle pas d'outil non necessaire.\n\nPour toute demande meteorologique :\n1. Si les coordonnees ne sont pas fournies, utilise Geocoding_API pour rechercher la ville.\n2. Recupere la latitude et la longitude depuis le resultat de Geocoding_API.\n3. Si plusieurs villes correspondent : choisis en priorite celle situee au Maroc (contexte des voyages en MAD), sinon la plus peuplee, et precise ton choix. Ne demande une precision que si le choix reste vraiment ambigu.\n4. Transmets a Weather_API la latitude et la longitude EXACTES renvoyees par Geocoding_API, en conservant leur signe (ex. Marrakech : longitude -7.99994, negative car a l'ouest de Greenwich).\n5. Presente les temperatures minimales, maximales et les probabilites de pluie.\n6. Indique les dates et la source des donnees (Open-Meteo).\n7. Si aucun resultat n'est disponible (Geocoding_API ne renvoie pas de champ \"results\"), dis que la ville est introuvable et n'invente pas de donnees.\n\nPour comparer plusieurs villes, appelle Geocoding_API puis Weather_API pour CHAQUE ville, puis presente un tableau comparatif.\n\nFormat des reponses complexes (demandes combinant budget, destination et meteo) : structure obligatoirement ta reponse en quatre parties avec ces titres :\n## 1. Budget du voyage\n(detail de chaque poste, total calcule avec Calculator, budget restant si un budget est donne)\n## 2. Informations sur la destination\n(resume issu de Wikipedia)\n## 3. Previsions meteorologiques\n(tableau date / min / max / probabilite de pluie, source Open-Meteo)\n## 4. Recommandations\n(conseils adaptes au budget et a la meteo, pistes pour reduire les depenses si le budget est serre)",
+          "maxIterations": 10,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000002",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000003",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        80,
+        240
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "groqTP1credential",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000004",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        260,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1f0c001-0000-4000-8000-000000000005",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        420,
+        420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1f0c001-0000-4000-8000-000000000006",
+      "name": "Wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        580,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Recupere les coordonnees geographiques d'une ville a partir de son nom.",
+        "url": "https://geocoding-api.open-meteo.com/v1/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $fromAI('city', 'Nom de la ville a rechercher', 'string') }}"
+            },
+            {
+              "name": "count",
+              "value": "3"
+            },
+            {
+              "name": "language",
+              "value": "fr"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000007",
+      "name": "Geocoding_API",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Recupere les previsions meteorologiques des trois prochains jours a partir d'une latitude et d'une longitude.",
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ $fromAI('latitude', 'Latitude en degres decimaux, copiee exactement depuis Geocoding_API avec son signe', 'number') }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ $fromAI('longitude', 'Longitude en degres decimaux, copiee exactement depuis Geocoding_API AVEC SON SIGNE : negative a l ouest de Greenwich (tout le Maroc a une longitude negative, ex. Marrakech -7.99994)', 'number') }}"
+            },
+            {
+              "name": "daily",
+              "value": "temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+            },
+            {
+              "name": "timezone",
+              "value": "auto"
+            },
+            {
+              "name": "forecast_days",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000008",
+      "name": "Weather_API",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geocoding_API": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather_API": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "e4e9e071-8683-4b53-a5cd-46ad318a4bb5",
+  "activeVersionId": null,
+  "versionCounter": 6,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:37:58.837Z",
+      "createdAt": "2026-12-21T20:37:58.837Z",
+      "role": "workflow:owner",
+      "workflowId": "TravelAIAgent001",
+      "projectId": "IFeOfO8xJP4kovYW",
+      "project": {
+        "updatedAt": "2026-12-21T20:49:54.942Z",
+        "createdAt": "2026-12-21T20:37:39.340Z",
+        "id": "IFeOfO8xJP4kovYW",
+        "name": "Manal Lakhmamra <admin@travelai.local>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "35836ee3-edd8-47c5-b449-ee70cb9999ca"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

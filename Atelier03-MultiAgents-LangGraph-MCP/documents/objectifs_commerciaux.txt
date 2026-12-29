@@ -1,0 +1,20 @@
+
+OBJECTIFS COMMERCIAUX (fictifs)
+
+1. Objectif de vente global : 500000 MAD de CA.
+
+2. Objectifs par ville :
+   - Casablanca : 220000 MAD
+   - Rabat : 110000 MAD
+   - Tanger : 90000 MAD
+   - Marrakech : 80000 MAD
+
+3. Priorites commerciales :
+   - Developper les villes sous l'objectif.
+   - Maintenir la disponibilite du produit le plus vendu.
+   - Augmenter les ventes de Tablette.
+
+4. Indicateurs de suivi :
+   - CA par ville et ecart a l'objectif.
+   - Quantite vendue par produit.
+   - Taux de realisation de l'objectif global.
